@@ -19,7 +19,7 @@ I used two AI coding agents on this PR and set the direction they worked under.
   - open the PR against my fork's `main` only;
   - promise no privacy that the backend cannot enforce.
 
-**Codex (OpenAI)** read the six review comments and compared the watchlist code with the collection service. It made one local commit adding a `.gitignore` and a stub of this document, and it applied the rename in my working tree. Then it reached its usage limit. Claude carried that `.gitignore` unchanged into the rebuilt branch as `121e77f`, whose trailer credits Claude, but the file is Codex's.
+**Codex (OpenAI)** read the six review comments and compared the watchlist code with the collection service. It added the initial `.gitignore` and review response and applied the rename in my working tree. Claude carried that `.gitignore` unchanged into the rebuilt branch as `121e77f`, whose trailer credits Claude, but the file is Codex's.
 
 **Claude (Anthropic)** implemented the changes under those constraints:
 - committed the rename and confirmed it with a repository-wide search;
@@ -256,34 +256,41 @@ Alphabetical order is better for finding a known title in a long list, which mak
 
 ### How to test manually
 
+From the feature branch, create a separate temporary SQLite database and seed it. Copy the demo user UUID printed by `seed.py`.
+
 ```bash
-pip install -r requirements.txt
-rm -f instance/cinelog.db   # a database created before the unique constraint needs recreating
-python seed.py              # prints the demo user_id
-FLASK_APP=app:create_app flask run --port 5050   # port 5000 is taken by AirPlay on macOS
+python -m pip install -r requirements.txt
+demo_dir=$(mktemp -d)
+export DATABASE_URL="sqlite:///$demo_dir/cinelog.db"
+python seed.py
+python -m flask --app app:create_app run --host 127.0.0.1 --port 5050
 ```
 
-In a second terminal:
+In a second terminal, run the following lines. When prompted, paste the demo user UUID and press Return. The commands read both film IDs from the running API.
 
 ```bash
 B=http://127.0.0.1:5050
-U=<demo user_id from seed.py>
-curl -s $B/films/            # copy the ids for Alien and Paddington 2
-ALIEN=<id>; PAD=<id>
+printf 'Demo user UUID: '
+read -r U
+film_id() {
+  curl -fsS "$B/films/" | python -c 'import json,sys; print(next(f["id"] for f in json.load(sys.stdin) if f["title"] == sys.argv[1]))' "$1"
+}
+ALIEN=$(film_id 'Alien')
+PAD=$(film_id 'Paddington 2')
 J='Content-Type: application/json'
 
-curl -s -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$ALIEN\"}"                  # 201, "public": true (default)
-curl -s -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$PAD\",\"public\":false}"    # 201, "public": false
-curl -s -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$ALIEN\"}"                  # 409, already on watchlist
-curl -s -X POST $B/watchlist/$U/add -H "$J" -d '{"film_id":"00000000-0000-0000-0000-000000000000"}'  # 404
-curl -s -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$PAD\",\"public\":\"false\"}"  # 400
-curl -s $B/watchlist/$U          # Paddington 2 (newest, private), then Alien
-curl -s $B/watchlist/$U/public   # Alien only
-curl -s -X DELETE $B/watchlist/$U/remove -H "$J" -d "{\"film_id\":\"$ALIEN\"}"  # 200
-curl -s -X DELETE $B/watchlist/$U/remove -H "$J" -d "{\"film_id\":\"$ALIEN\"}"  # 404
+curl -isS -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$ALIEN\"}"                  # 201, "public": true (default)
+curl -isS -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$PAD\",\"public\":false}"    # 201, "public": false
+curl -isS -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$ALIEN\"}"                  # 409, already on watchlist
+curl -isS -X POST $B/watchlist/$U/add -H "$J" -d '{"film_id":"00000000-0000-0000-0000-000000000000"}'  # 404
+curl -isS -X POST $B/watchlist/$U/add -H "$J" -d "{\"film_id\":\"$PAD\",\"public\":\"false\"}"  # 400
+curl -isS $B/watchlist/$U          # Paddington 2 (newest, private), then Alien
+curl -isS $B/watchlist/$U/public   # Alien only
+curl -isS -X DELETE $B/watchlist/$U/remove -H "$J" -d "{\"film_id\":\"$ALIEN\"}"  # 200
+curl -isS -X DELETE $B/watchlist/$U/remove -H "$J" -d "{\"film_id\":\"$ALIEN\"}"  # 404
 ```
 
-This sequence was run against a live `flask run` server, and every status code and ordering matched the comments above. `python -m pytest -q` reports 29 passed.
+These requests exercise the actual HTTP routes. The expected status and returned order are shown beside each command. Run `python -m pytest -q` for the complete 29-test suite.
 
 ### Review comments addressed
 
@@ -304,4 +311,4 @@ This sequence was run against a live `flask run` server, and every status code a
 - Extra edge-case tests: the 400 for non-boolean `public`, per-user deduplication, the database-level constraint, a racing duplicate, date-tie ordering, public-view ordering, an all-private public view, and removal over HTTP.
 - README documentation of the watchlist endpoints and model (`bd4fb50`, `92b674e`).
 
-The full response to each review comment is in `pr-response.md`.
+I chose public-by-default entries and newest-first ordering. Codex traced the existing service. Claude wrote the duplicate guard and the missing-film regression test, implemented the other changes and tested the routes. The [review response](https://github.com/WestK25/ai201-project6-cinelog-starter/blob/feature/watchlist/pr-response.md) records the division of work for each comment.

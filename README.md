@@ -2,7 +2,7 @@
 
 A community film tracking app. Users log films they've watched, rate them, and build collections.
 
-This repository is the starting point for **Project 6: Simulated Code Review**.
+This branch adds watchlists for films people plan to see. The [review response](pr-response.md) explains the visibility and ordering decisions and how each review comment was addressed.
 
 ---
 
@@ -14,7 +14,7 @@ python seed.py
 python app.py
 ```
 
-The app starts on `http://localhost:5000` and uses a local SQLite database (`cinelog.db`). `seed.py` loads a demo user and a few films so the endpoints have data to return.
+The app starts on `http://localhost:5000` and stores its SQLite database at `instance/cinelog.db` by default. `seed.py` loads a demo user and a few films so the endpoints have data to return.
 
 ---
 
@@ -83,7 +83,7 @@ CineLog has no authentication yet. The public view is the one to show other user
 
 **WatchlistEntry** — Links a user to a film they want to watch. Stores date added and a `public` flag (default `true`). A user can only have one entry per film.
 
-If your local database (Flask-SQLAlchemy creates it at `instance/cinelog.db`) predates the watchlist's unique constraint, delete it and run `python seed.py` again; `db.create_all()` does not alter existing tables.
+For a database created before the unique constraint, use the fresh temporary database in the [manual walkthrough](pr-response.md#how-to-test-manually). Existing tables require a schema migration because `db.create_all()` only creates missing tables.
 
 ---
 
@@ -98,17 +98,3 @@ Service functions follow a `verb_to_noun` pattern. See `CONTRIBUTING.md` for ful
 ```bash
 pytest tests/
 ```
-
----
-
-## Your Task
-
-You're working on the `feature/watchlist` branch, which adds a watchlist feature to CineLog. A maintainer (`@dev-lead`) has reviewed your PR and left six comments. Your job is to address all six.
-
-Read `CONTRIBUTING.md` before touching any code. Then check out the `feature/watchlist` branch:
-
-```bash
-git checkout feature/watchlist
-```
-
-The open PR and the maintainer's review comments are filed on GitHub. Work through each comment and document your responses in your **PR Response Doc**.
