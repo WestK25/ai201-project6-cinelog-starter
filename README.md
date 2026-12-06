@@ -50,7 +50,7 @@ python app.py
 
 A community film tracking app. Users log films they've watched, rate them, and build collections.
 
-This repository is the starting point for **Project 6: Simulated Code Review**.
+This branch adds watchlists for films people plan to see. The [review response](pr-response.md) explains the visibility and ordering decisions and how each review comment was addressed.
 
 ---
 
@@ -62,7 +62,7 @@ python seed.py
 python app.py
 ```
 
-The app starts on `http://localhost:5000` and uses a local SQLite database (`cinelog.db`). `seed.py` loads a demo user and a few films so the endpoints have data to return.
+The app starts on `http://localhost:5000` and stores its SQLite database at `instance/cinelog.db` by default. `seed.py` loads a demo user and a few films so the endpoints have data to return.
 
 ---
 
@@ -75,12 +75,16 @@ ai201-project6-cinelog-starter/
 ├── models.py                  # SQLAlchemy models
 ├── seed.py                    # Demo data loader
 ├── services/
-│   └── collection_service.py  # Business logic for collections
+│   ├── collection_service.py  # Business logic for collections
+│   └── watchlist_service.py   # Business logic for watchlists
 ├── routes/
 │   ├── films.py               # Film browsing endpoints
-│   └── collection.py          # Collection endpoints
+│   ├── collection.py          # Collection endpoints
+│   └── watchlist/
+│       └── watchlist.py       # Watchlist endpoints
 ├── tests/
-│   └── test_collection.py     # Tests for collection service
+│   ├── test_collection.py     # Tests for collection service
+│   └── test_watchlist.py      # Tests for watchlist service and endpoints
 ├── CONTRIBUTING.md            # Commit conventions and PR guidelines
 └── requirements.txt
 ```
@@ -104,6 +108,17 @@ ai201-project6-cinelog-starter/
 | POST | `/collection/<user_id>/add` | Add a film to the collection |
 | DELETE | `/collection/<user_id>/remove` | Remove a film from the collection |
 
+### Watchlist
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/watchlist/<user_id>` | Get a user's full watchlist (newest first) |
+| GET | `/watchlist/<user_id>/public` | Get only the entries marked public (newest first) |
+| POST | `/watchlist/<user_id>/add` | Add a film. Body: `{"film_id": "<uuid>", "public": true}`; `public` is optional and defaults to `true`. Returns 404 for an unknown film and 409 if the film is already on the watchlist |
+| DELETE | `/watchlist/<user_id>/remove` | Remove a film. Returns 404 if it is not on the watchlist |
+
+CineLog has no authentication yet. The public view is the one to show other users; the full view is not access-controlled.
+
 ---
 
 ## Data Models
@@ -113,6 +128,10 @@ ai201-project6-cinelog-starter/
 **User** — A registered user. IDs are UUIDs.
 
 **CollectionEntry** — Links a user to a film they've watched. Stores rating and date added. A user can only have one entry per film.
+
+**WatchlistEntry** — Links a user to a film they want to watch. Stores date added and a `public` flag (default `true`). A user can only have one entry per film.
+
+For a database created before the unique constraint, use the fresh temporary database in the [manual walkthrough](pr-response.md#how-to-test-manually). Existing tables require a schema migration because `db.create_all()` only creates missing tables.
 
 ---
 
@@ -127,17 +146,3 @@ Service functions follow a `verb_to_noun` pattern. See `CONTRIBUTING.md` for ful
 ```bash
 pytest tests/
 ```
-
----
-
-## Your Task
-
-You're working on the `feature/watchlist` branch, which adds a watchlist feature to CineLog. A maintainer (`@dev-lead`) has reviewed your PR and left six comments. Your job is to address all six.
-
-Read `CONTRIBUTING.md` before touching any code. Then check out the `feature/watchlist` branch:
-
-```bash
-git checkout feature/watchlist
-```
-
-The open PR and the maintainer's review comments are filed on GitHub. Work through each comment and document your responses in your **PR Response Doc**.
