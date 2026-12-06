@@ -1,3 +1,51 @@
+# CineLog — watchlist API and code review
+
+A focused backend feature and review-response exercise on CodePath's Flask/SQLAlchemy film-tracking starter. The actual implementation is on **[feature/watchlist](https://github.com/WestK25/ai201-project6-cinelog-starter/tree/feature/watchlist)**; this default branch preserves the baseline.
+
+**[Feature branch](https://github.com/WestK25/ai201-project6-cinelog-starter/tree/feature/watchlist)** · [Pull request #1](https://github.com/WestK25/ai201-project6-cinelog-starter/pull/1) · [Review response and test evidence](https://github.com/WestK25/ai201-project6-cinelog-starter/blob/feature/watchlist/pr-response.md) · [Watchlist tests](https://github.com/WestK25/ai201-project6-cinelog-starter/blob/feature/watchlist/tests/test_watchlist.py)
+
+| Review concern | Engineering response |
+| --- | --- |
+| Naming | Match existing service's verb-to-noun convention |
+| Duplicate additions | Service check plus database uniqueness constraint; handle racing duplicates with HTTP 409 |
+| Missing film | Test a well-formed nonexistent UUID and return HTTP 404 |
+| Discovery and ordering | Public-by-default flag, public-filtered view and newest-first results |
+| Regression coverage | Per-user deduplication, preservation of original entry on conflicts, validation and HTTP checks |
+
+```mermaid
+flowchart LR
+    A[Watchlist HTTP request] --> B[Flask route]
+    B --> C[Watchlist service]
+    C --> D[Film and duplicate checks]
+    D --> E[(SQLAlchemy / SQLite)]
+    E --> F[Status and JSON response]
+```
+
+**Verification:** The feature branch records 29 passing tests, regression checks against the code before each fix, and a live HTTP walkthrough. See the review response for evidence. These are recorded results, not a fresh test run.
+
+**Run the completed branch locally (macOS/Linux):**
+
+```bash
+git clone --branch feature/watchlist https://github.com/WestK25/ai201-project6-cinelog-starter.git
+cd ai201-project6-cinelog-starter
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python seed.py
+python app.py
+```
+
+**Limitations:** The public filter is not an authorization boundary; the full watchlist endpoint is accessible without authentication. Existing databases require a migration or fresh disposable database to acquire the uniqueness constraint. Never seed a valuable production database.
+
+**Stack:** Python · Flask · SQLAlchemy · SQLite · pytest · Git
+
+**Development context:** AI-assisted review exercise. I decided the visibility default and ordering and set the engineering constraints. The review response credits the coding agents' implementation and validation. This is a focused contribution, not authorship of the starter app.
+
+---
+
+*The original baseline README follows. For the completed watchlist API, use the feature branch above.*
+
 # CineLog
 
 A community film tracking app. Users log films they've watched, rate them, and build collections.
